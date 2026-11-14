@@ -9,7 +9,7 @@
 
 # Wine-osu current versions for update
 MAJOR=11
-MINOR=19
+MINOR=22
 PATCH=1
 WINEVERSION=$MAJOR.$MINOR-$PATCH
 
