@@ -869,6 +869,9 @@ akatsukiPatcher() {
     export WINEDEBUG="+timestamp,+pid,+tid,+threadname,+debugstr,+loaddll,+winebrowser,+exec${WINEDEBUG:+,${WINEDEBUG}}"
     WINELLO_LOGS_PATH="${XDG_DATA_HOME}/osuconfig/winello.log"
 
+    # Disable icu.dll to prevent issues (FIXME: cachy build lacks it for now)
+    export WINEDLLOVERRIDES="${WINEDLLOVERRIDES};icu.dll=d"
+
     Info "Opening $AKATSUKI_PATH/akatsuki_patcher.exe .."
     Info "If the patcher fails to find osu!, click on Locate > My Computer > D:, then press open and launch!"
     Info "The run log is located in ${WINELLO_LOGS_PATH}. Attach this file if you make an issue on GitHub or ask for help on Discord."
