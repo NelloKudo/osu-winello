@@ -1,0 +1,15 @@
+Windows Registry Editor Version 5.00
+
+[-HKEY_CLASSES_ROOT\folder\shell\open\ddeexec]
+
+[HKEY_CLASSES_ROOT\folder\shell\open\command]
+@="wscript.exe \"C:\\windows\\folderfixosu.vbs\" \"%1\""
+
+[HKEY_CLASSES_ROOT\.osu]
+@="osu_winello_file"
+
+[HKEY_CLASSES_ROOT\.osb]
+@="osu_winello_file"
+
+[HKEY_CLASSES_ROOT\osu_winello_file\shell\open\command]
+@="wscript.exe \"C:\\windows\\folderfixosu.vbs\" \"%1\""

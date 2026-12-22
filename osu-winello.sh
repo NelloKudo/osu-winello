@@ -957,38 +957,12 @@ discordRpc() {
 folderFixSetup() {
     longPathsFix || return 1
     # Integrating native file explorer (inspired by) Maot: https://gist.github.com/maotovisk/1bf3a7c9054890f91b9234c3663c03a2
-    # This only involves regedit keys.
+    # This only involves regedit keys (for folders, and .osu/.osb files).
     Info "Setting up native file explorer integration..."
 
-    local VBS_PATH="$XDG_DATA_HOME/osuconfig/folderfixosu.vbs"
-    local FALLBACK_PATH="$XDG_DATA_HOME/osuconfig/folderfixosu"
-    cp "${SCRDIR}/stuff/folderfixosu.vbs" "${VBS_PATH}"
-    cp "${SCRDIR}/stuff/folderfixosu" "${FALLBACK_PATH}"
-
-    local VBS_WINPATH
-    local fallback
-    VBS_WINPATH="$(WINEDEBUG=-all waitWine winepath.exe -w "${VBS_PATH}" 2>/dev/null)" || fallback="1"
-    [ -z "$VBS_WINPATH" ] && fallback="1"
-
-    waitWine reg add "HKEY_CLASSES_ROOT\folder\shell\open\command" /f
-    waitWine reg delete "HKEY_CLASSES_ROOT\folder\shell\open\ddeexec" /f
-    if [ -z "${fallback:-}" ]; then
-        waitWine reg add "HKEY_CLASSES_ROOT\folder\shell\open\command" /f /ve /t REG_SZ /d "wscript.exe \"${VBS_WINPATH//\\/\\\\}\" \"%1\""
-    else
-        waitWine reg add "HKEY_CLASSES_ROOT\folder\shell\open\command" /f /ve /t REG_SZ /d "${FALLBACK_PATH} xdg-open \"%1\""
-    fi
-
-    # Associate .osu and .osb files with winebrowser
-    waitWine reg add "HKEY_CLASSES_ROOT\\.osu" /f /ve /t REG_SZ /d "osu_winello_file"
-    waitWine reg add "HKEY_CLASSES_ROOT\\.osb" /f /ve /t REG_SZ /d "osu_winello_file"
-
-    waitWine reg add "HKEY_CLASSES_ROOT\\osu_winello_file" /f
-    waitWine reg add "HKEY_CLASSES_ROOT\\osu_winello_file\\shell\\open\\command" /f
-    if [ -z "${fallback:-}" ]; then
-        waitWine reg add "HKEY_CLASSES_ROOT\\osu_winello_file\\shell\\open\\command" /f /ve /t REG_SZ /d "wscript.exe \"${VBS_WINPATH//\\/\\\\}\" \"%1\""
-    else
-        waitWine reg add "HKEY_CLASSES_ROOT\\osu_winello_file\\shell\\open\\command" /f /ve /t REG_SZ /d "${FALLBACK_PATH} xdg-open \"%1\""
-    fi
+    # Keep these inside the prefix, so that the registry keys don't depend on any path outside of it
+    cp "${SCRDIR}/stuff/folderfixosu."{vbs,reg} "${WINEPREFIX}/drive_c/windows/" || return 1
+    waitWine regedit /s 'C:\windows\folderfixosu.reg'
     $okay
 }
 
