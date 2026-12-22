@@ -287,6 +287,25 @@ waitWine() {
     return 0
 }
 
+# Run the whole of winetricks inside yawl, to avoid re-creating the container each time it runs wine internally
+runWinetricks() {
+    # Has the bundled cabextract. Not from SCRDIR, since that isn't necessarily visible inside the container
+    local stuffdir="$XDG_DATA_HOME/osuconfig/update/stuff"
+
+    # Install if it isn't already, does nothing if it is
+    installWinetricks || return 1
+
+    # Not if wine was explicitly overridden though.
+    if [[ "$WINE" != */yawl* ]]; then
+        PATH="${stuffdir}:${PATH}" "$WINETRICKS" "$@"
+        return $?
+    fi
+
+    # pressure-vessel always resets PATH to /usr/bin:/bin, so set it from inside the container
+    WINE="${WINE_INSTALL_PATH}/bin/wine" WINESERVER="${WINE_INSTALL_PATH}/bin/wineserver" YAWL_VERBS="exec=/usr/bin/env" \
+        "$YAWL_INSTALL_PATH" "PATH=${stuffdir}:/usr/bin:/bin" "$WINETRICKS" "$@"
+}
+
 # Function to install script files, yawl and Wine-osu
 InstallWine() {
     # Installing game launcher and related...
@@ -515,8 +534,6 @@ reconfigurePrefix() {
         shift
     done
 
-    installWinetricks
-
     [ -n "${freshprefix}" ] && {
         Info "Checking for internet connection.." # The bundled prefix install already checks for internet, so no point checking again
         ! ping -c 2 1.1.1.1 >/dev/null 2>&1 && { Error "Please connect to internet before continuing xd. Run the script again" && return 1; }
@@ -525,8 +542,8 @@ reconfigurePrefix() {
 
         Info "Downloading and installing a new prefix with winetricks. This might take a while, so go make a coffee or something."
         "$WINESERVER" -k
-        PATH="${SCRDIR}/stuff:${PATH}" WINEDEBUG="fixme-winediag,${WINEDEBUG:-}" WINENTSYNC=0 WINEESYNC=0 WINEFSYNC=0 \
-            "$WINETRICKS" -q nocrashdialog autostart_winedbg=disabled dotnet48 dotnet20 gdiplus_winxp meiryo dxvk win10 ||
+        WINEDEBUG="fixme-winediag,${WINEDEBUG:-}" WINENTSYNC=0 WINEESYNC=0 WINEFSYNC=0 \
+            runWinetricks -q nocrashdialog autostart_winedbg=disabled dotnet48 dotnet20 gdiplus_winxp meiryo dxvk win10 ||
             { Error "winetricks failed catastrophically!" && return 1; }
     }
 
@@ -856,7 +873,7 @@ akatsukiPatcher() {
 
     if ! grep -q 'dotnetdesktop6' "$WINEPREFIX/winetricks.log" 2>/dev/null; then
         Info "Akatsuki Patcher needs .NET Desktop Runtime 6, installing it with winetricks..."
-        $WINETRICKS -q -f dotnetdesktop6
+        runWinetricks -q -f dotnetdesktop6
     fi
 
     if [ ! -d "$AKATSUKI_PATH" ]; then

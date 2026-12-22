@@ -237,8 +237,18 @@ case "$1" in
     ###################################################################################################
 
 '--winetricks')
-    [ ! -x "$XDG_DATA_HOME/osuconfig/winetricks" ] && { $mainscriptcommand "installwinetricks" || ErrorAndExit "Couldn't install winetricks..."; }
-    "$WINETRICKS" "${@:2}" || ErrorAndExit "Your winetricks command completed with errors..."
+    [ ! -x "$WINETRICKS" ] && { $mainscriptcommand "installwinetricks" || ErrorAndExit "Couldn't install winetricks..."; }
+    winello_stuff="$XDG_DATA_HOME/osuconfig/update/stuff" # for the bundled cabextract
+    # Run winetricks inside yawl to avoid container re-creation overhead when winetricks runs wine a bunch of times internally
+    if [[ "$WINE" = */yawl* ]]; then
+        # pressure-vessel always resets PATH to /usr/bin:/bin, so set it from inside the container
+        WINE="${WINE_INSTALL_PATH}/bin/wine" WINESERVER="${WINE_INSTALL_PATH}/bin/wineserver" YAWL_VERBS="exec=/usr/bin/env" \
+            "$XDG_DATA_HOME/osuconfig/yawl" "PATH=$winello_stuff:/usr/bin:/bin" "$WINETRICKS" "${@:2}" ||
+            ErrorAndExit "Your winetricks command completed with errors..."
+    else
+        # Not if wine was explicitly overridden though.
+        PATH="$winello_stuff:$PATH" "$WINETRICKS" "${@:2}" || ErrorAndExit "Your winetricks command completed with errors..."
+    fi
     ;;
 
     ###################################################################################################
