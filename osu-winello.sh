@@ -10,7 +10,7 @@
 # Wine-osu current versions for update
 MAJOR=12
 MINOR=0
-PATCH=1
+PATCH=2
 WINEVERSION=$MAJOR.$MINOR-$PATCH
 
 # Wine-osu-cachy current versions for update
